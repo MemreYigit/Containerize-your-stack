@@ -41,7 +41,20 @@ export async function init(): Promise<void> {
 }
 
 export async function listTasks(filters: TaskFilters): Promise<Task[]> {
+  let sql = `SELECT * FROM tasks`;
+  const result = await db.query(sql);
+  return result.rows;
+}
+
+export async function getTaskById(id: number): Promise<Task | undefined> {
+  const result = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
+  return result.rows[0];
+}
+
+/*
+export async function listTasks(filters: TaskFilters): Promise<Task[]> {
   let sql = `SELECT * FROM tasks WHERE 1=1`;
+  
   const params: (string | number | boolean)[] = [];
 
   if (filters.done !== undefined) {
@@ -74,6 +87,7 @@ export async function getTaskById(id: number): Promise<Task | undefined> {
   const { rows } = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
   return rows[0];
 }
+*/
 
 export async function createTask(title: string): Promise<Task> {
   const { rows } = await db.query(
