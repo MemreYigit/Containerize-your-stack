@@ -1,5 +1,6 @@
 import express, {type Express, type Request, type Response} from 'express';
 import * as repository from './repository';
+import * as redisClient from './redis';
 
 const app: Express = express();
 const port = 3000;
@@ -161,11 +162,18 @@ app.get('/', (req: Request, res: Response) => {
   return res.json({ name: 'Task API', version: '1.0', endpoints: ["/tasks"] });
 });
 
-app.get('/health', (req: Request, res: Response) => {
-  return res.json({ status: 'OK' });
+app.get('/health', async (req: Request, res: Response) => {
+  try {
+    await repository.checkHealth();
+    return res.json({ status: 'OK', db: 'ok' });
+  } catch (err: unknown) {
+    console.error('Health check failed:', err);
+    return res.status(503).json({ status: 'error', db: 'unreachable' });
+  }
 });
 
 repository.init()
+  .then(() => redisClient.init())
   .then(() => {
     app.listen(port, () => {
       console.log(`Server is running at http://localhost:${port}`);

@@ -40,7 +40,7 @@ required for the containerized stack — only for running the app directly on yo
 | DELETE | `/tasks/:id` | Delete a task                                       | 204 | 400, 404 |
 | GET    | `/stats`     | Total / done / open task counts                     | 200 | – |
 | POST   | `/reset`     | Truncate and reseed the `tasks` table               | 200 | – |
-| GET    | `/health`    | Health check                                         | 200 | – |
+| GET    | `/health`    | Health check — runs `SELECT 1` against Postgres      | 200 | 503 |
 | GET    | `/docs`      | Swagger UI                                           | 200 | – |
 
 ## Example
@@ -75,10 +75,30 @@ $ docker compose exec db psql -U postgres -d tasks -c "\dt" -c "SELECT * FROM ta
 (3 rows)
 ```
 
+## Why volumes exist
+
+A container's writable layer dies with the container: `docker run postgres` (no `-v`), create rows, `docker rm`
+it, start a fresh one — the `tasks` table is simply gone, because Postgres never wrote its data anywhere
+outside that ephemeral layer. The `taskdata` volume in [compose.yaml](compose.yaml) keeps `/var/lib/postgresql/data`
+on the host instead, so the data outlives any single `db` container.
+
+## Image size
+
+The [Dockerfile](Dockerfile) is multi-stage: a `builder` stage installs full `npm` deps and compiles
+TypeScript to plain JS with `tsc`, then the final stage installs only production deps and copies in
+the compiled `dist/`, leaving `typescript`, `tsx`, `esbuild`, and `@types/*` out of the shipped image.
+
+| | Size |
+| - | - |
+| Before (single-stage, `tsx` + devDependencies included) | 372MB |
+| After (multi-stage, compiled JS + production deps only) | 283MB |
+
 ## Stack
 
-- Node.js + TypeScript ([server.ts](server.ts), run via `tsx`)
+- Node.js + TypeScript ([server.ts](server.ts), run via `tsx` locally / compiled with `tsc` for the image)
 - Express
 - `pg` (node-postgres)
 - Postgres 16
-- Docker Compose ([compose.yaml](compose.yaml)) — `api` waits on the `db` healthcheck before starting
+- `redis` (node-redis) — not used by any endpoint yet, wired up ahead of a later feature
+- Redis 7
+- Docker Compose ([compose.yaml](compose.yaml)) — `api` waits on the `db` and `redis` healthchecks before starting

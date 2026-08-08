@@ -21,6 +21,12 @@ export type TaskFilters = {
 
 const db = new Pool({ connectionString: process.env.DATABASE_URL });
 
+// Without this, a dropped connection (e.g. the db container restarting) emits an
+// unhandled 'error' on the pool and crashes the whole process.
+db.on('error', (err: unknown) => {
+  console.error('Unexpected error on idle database client:', err);
+});
+
 const SEED_TASKS = [
   { title: 'Task 1', done: false },
   { title: 'Task 2', done: true },
@@ -44,33 +50,6 @@ export async function init(): Promise<void> {
   }
 }
 
-export async function listTasks(filters: TaskFilters): Promise<Task[]> {
-  let sql = `SELECT * FROM tasks`;
-  const { rows } = await db.query(sql);
-  return rows;
-}
-
-export async function getTaskById(id: number): Promise<Task | undefined> {
-  const { rows } = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
-  return rows[0];
-}
-
-export async function createTask(title: string): Promise<Task> {
-  const { rows } = await db.query(`INSERT INTO tasks (title, done) VALUES ($1, false) RETURNING *`, [title]);
-  return rows[0];
-}
-
-export async function updateTask(id: number, changes: { title: string; done: boolean }): Promise<Task | undefined> {
-  const { rows } = await db.query(`UPDATE tasks SET title = $1, done = $2 WHERE id = $3 RETURNING *`, [changes.title, changes.done, id]);
-  return rows[0];
-}
-
-export async function deleteTask(id: number): Promise<boolean> {
-  const { rows } = await db.query('DELETE FROM tasks WHERE id = $1 RETURNING *', [id]);
-  return rows.length > 0;
-}
-
-/*
 export async function listTasks(filters: TaskFilters): Promise<Task[]> {
   let sql = `SELECT * FROM tasks WHERE 1=1`;
   
@@ -130,7 +109,6 @@ export async function deleteTask(id: number): Promise<boolean> {
   const result = await db.query('DELETE FROM tasks WHERE id = $1', [id]);
   return result.rowCount > 0;
 }
-*/
 
 export async function getStats(): Promise<{ total: number; done: number; open: number }> {
   const { rows } = await db.query(`
@@ -139,6 +117,11 @@ export async function getStats(): Promise<{ total: number; done: number; open: n
   const total = Number(rows[0].total);
   const done = Number(rows[0].done);
   return { total, done, open: total - done };
+}
+
+export async function checkHealth(): Promise<boolean> {
+  await db.query('SELECT 1');
+  return true;
 }
 
 export async function resetTasks(): Promise<Task[]> {
