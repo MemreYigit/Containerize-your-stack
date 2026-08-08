@@ -12,13 +12,14 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "better-sqlite3": "^13.0.2",
     "express": "^5.2.1",
+    "pg": "^8.22.0",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.1.1",
+    "@types/pg": "^8.21.0",
     "@types/swagger-ui-express": "^4.1.8",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
