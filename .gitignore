@@ -1,0 +1,7 @@
+# dotenv environment variable files
+.env
+.env.*
+!.env.example
+
+# Ignore node_modules folder
+node_modules/
