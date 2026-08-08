@@ -18,16 +18,14 @@ The API is then available at `http://localhost:3000`.
 
 ## Configuration
 
-Copy [.env.example](.env.example) to `.env` and fill in real values before running the app
-**outside** of Docker (e.g. `npm run dev` on your host). `.env` is git-ignored — never commit it.
+Copy [.env.example](.env.example) to `.env` and fill in real values. `.env` is git-ignored —
+never commit it; only the placeholder-filled `.env.example` is tracked.
 
-| Variable       | Description                                    |
-| -------------- | ----------------------------------------------- |
-| `DATABASE_URL` | Postgres connection string, e.g. `postgres://postgres:YOUR_PASSWORD@localhost:5432/YOUR_DATABASE` |
-
-Note: when running via `docker compose up`, the `api` service already gets a working
-`DATABASE_URL` from [compose.yaml](compose.yaml) pointing at the `db` service, so `.env` isn't
-required for the containerized stack — only for running the app directly on your host.
+| Variable            | Description                                    |
+| ------------------- | ----------------------------------------------- |
+| `POSTGRES_PASSWORD` | Password Postgres is initialized with; also used to build the `api` container's `DATABASE_URL`. Read by [compose.yaml](compose.yaml) via Compose's automatic `.env` substitution — no credentials are hardcoded there. |
+| `POSTGRES_DB`       | Database name Postgres is initialized with, and that `DATABASE_URL` points at. |
+| `DATABASE_URL`      | Postgres connection string, e.g. `postgres://postgres:YOUR_PASSWORD@localhost:5432/YOUR_DATABASE`. Only used when running the app **outside** Docker (e.g. `npm run dev` on your host) — the containerized `api` service builds its own from `POSTGRES_PASSWORD`/`POSTGRES_DB` instead. |
 
 ## Endpoints
 
