@@ -1,4 +1,8 @@
-process.loadEnvFile();
+try {
+  process.loadEnvFile();
+} catch {
+  // no .env file — rely on env vars provided by the environment (e.g. `docker run -e`)
+}
 
 const { Pool } = require('pg');
 
