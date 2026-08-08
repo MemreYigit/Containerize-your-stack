@@ -42,13 +42,28 @@ export async function init(): Promise<void> {
 
 export async function listTasks(filters: TaskFilters): Promise<Task[]> {
   let sql = `SELECT * FROM tasks`;
-  const result = await db.query(sql);
-  return result.rows;
+  const { rows } = await db.query(sql);
+  return rows;
 }
 
 export async function getTaskById(id: number): Promise<Task | undefined> {
-  const result = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
-  return result.rows[0];
+  const { rows } = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
+  return rows[0];
+}
+
+export async function createTask(title: string): Promise<Task> {
+  const { rows } = await db.query(`INSERT INTO tasks (title, done) VALUES ($1, false) RETURNING *`, [title]);
+  return rows[0];
+}
+
+export async function updateTask(id: number, changes: { title: string; done: boolean }): Promise<Task | undefined> {
+  const { rows } = await db.query(`UPDATE tasks SET title = $1, done = $2 WHERE id = $3 RETURNING *`, [changes.title, changes.done, id]);
+  return rows[0];
+}
+
+export async function deleteTask(id: number): Promise<boolean> {
+  const { rows } = await db.query('DELETE FROM tasks WHERE id = $1 RETURNING *', [id]);
+  return rows.length > 0;
 }
 
 /*
@@ -87,7 +102,6 @@ export async function getTaskById(id: number): Promise<Task | undefined> {
   const { rows } = await db.query('SELECT * FROM tasks WHERE id = $1', [id]);
   return rows[0];
 }
-*/
 
 export async function createTask(title: string): Promise<Task> {
   const { rows } = await db.query(
@@ -112,6 +126,7 @@ export async function deleteTask(id: number): Promise<boolean> {
   const result = await db.query('DELETE FROM tasks WHERE id = $1', [id]);
   return result.rowCount > 0;
 }
+*/
 
 export async function getStats(): Promise<{ total: number; done: number; open: number }> {
   const { rows } = await db.query(`
